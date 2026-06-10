@@ -1,0 +1,90 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Document</title>
+</head>
+
+<body>
+
+    <script>
+        // Вспомогательная функция для загрузки картинки через Promise
+        function loadImage(src) {
+            return new Promise((resolve, reject) => {
+                const img = document.createElement('img');
+                img.src = src;
+                img.onload = () => resolve(img);
+                img.onerror = () => reject(img);
+            });
+        }
+
+        // Основная функция
+        function loadImgChain(src, okSrc, errorSrc) {
+            // Очищаем body
+            document.body.innerHTML = '';
+
+            // Загружаем первую картинку
+            loadImage(src)
+                .then(firstImg => {
+                    // Первая картинка загрузилась
+                    document.body.appendChild(firstImg);
+
+                    // Загружаем индикатор успеха
+                    return loadImage(okSrc)
+                        .then(indicator => {
+                            document.body.appendChild(indicator);
+                            const span = document.createElement('span');
+                            span.textContent = 'indicator ok';
+                            document.body.appendChild(span);
+                        })
+                        .catch(() => {
+                            const indicator = document.createElement('img');
+                            indicator.src = okSrc;
+                            document.body.appendChild(indicator);
+                            const span = document.createElement('span');
+                            span.textContent = 'indicator error';
+                            document.body.appendChild(span);
+                        });
+                })
+                .catch(() => {
+                    // Первая картинка не загрузилась
+                    const placeholder = document.createElement('img');
+                    placeholder.src = src;
+                    document.body.appendChild(placeholder);
+
+                    // Загружаем индикатор ошибки
+                    loadImage(errorSrc)
+                        .then(indicator => {
+                            document.body.appendChild(indicator);
+                            const span = document.createElement('span');
+                            span.textContent = 'indicator ok';
+                            document.body.appendChild(span);
+                        })
+                        .catch(() => {
+                            const indicator = document.createElement('img');
+                            indicator.src = errorSrc;
+                            document.body.appendChild(indicator);
+                            const span = document.createElement('span');
+                            span.textContent = 'indicator error';
+                            document.body.appendChild(span);
+                        });
+                });
+        }
+
+        const
+            cat = 'https://i.ytimg.com/vi/OQQAmwlwmB0/maxresdefault.jpg',
+            ok = 'https://avatars.mds.yandex.net/i?id=ff91c1ad07d2c11c920b20c2aa3cb32b6c58e822-10636727-images-thumbs&ref=rim&n=33&w=341&h=250',
+            bad = 'https://i.pinimg.com/736x/45/fd/18/45fd181a5f88fa680c99ea4fd97cd891.jpg';
+     
+
+        loadImgChain(cat, ok, bad);  // [😺] [👍] indicator ok
+        loadImgChain(cat, '-', bad); // [😺] [ ] indicator error
+        loadImgChain('-', ok, bad);  // [ ] [👎] indicator ok
+        loadImgChain('-', ok, '-');  // [ ] [ ] indicator error
+
+    </script>
+</body>
+
+</html>
